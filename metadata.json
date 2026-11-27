@@ -1,0 +1,6 @@
+{
+  "name": "NOKE Markets",
+  "description": "An honest AI equity research assistant for Indian (NSE) retail investors with Google Search grounding and evidence reliability scoring.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
