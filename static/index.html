@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<!-- static/index.html — Single-page frontend for NOKE Markets (NSE Retail Research Assistant) -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NOKE Markets — Honest NSE Stock Research</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230a0e14'/%3E%3Cpolygon points='16,5 27,16 16,27 5,16' fill='%233b82f6'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/static/style.css?v=2" />
+</head>
+<body>
+  <div class="disclaimer-bar" role="note" aria-label="Disclaimer">
+    <span>Research support, not financial advice.</span>
+    <span class="separator" aria-hidden="true">•</span>
+    <span>NSE India Equities</span>
+  </div>
+
+  <main class="container">
+    <header class="hero">
+      <div class="brand-row">
+        <span class="brand-mark" aria-hidden="true">◆</span>
+        <h1>NOKE Markets</h1>
+      </div>
+      <p class="subtitle">
+        Plain-language NSE stock research with strict evidence-consistency checks.
+        When data is weak, incomplete, or contradictory, NOKE says <strong>No reliable signal</strong> instead of guessing.
+      </p>
+    </header>
+
+    <section class="search-panel" aria-label="Stock symbol search">
+      <form id="analyze-form" class="search-form" novalidate>
+        <label for="symbol-input" class="sr-only">NSE Stock Symbol</label>
+        <div class="input-wrapper">
+          <span class="exchange-tag">NSE</span>
+          <input
+            id="symbol-input"
+            name="symbol"
+            type="text"
+            maxlength="24"
+            placeholder="Enter ticker, e.g. TCS, INFY, RELIANCE"
+            autocomplete="off"
+            spellcheck="false"
+            required
+          />
+        </div>
+        <button id="analyze-btn" type="submit">Analyze</button>
+      </form>
+
+      <div class="quick-picks" aria-label="Example NSE symbols">
+        <span class="quick-label">Try:</span>
+        <button type="button" class="chip-btn" data-symbol="TCS">TCS</button>
+        <button type="button" class="chip-btn" data-symbol="INFY">INFY</button>
+        <button type="button" class="chip-btn" data-symbol="RELIANCE">RELIANCE</button>
+        <button type="button" class="chip-btn" data-symbol="VAIBHAVGBL">VAIBHAVGBL</button>
+      </div>
+    </section>
+
+    <section id="loading-state" class="card loading-card hidden" aria-live="polite">
+      <div class="loading-header">
+        <div class="spinner" aria-hidden="true"></div>
+        <div>
+          <h2 class="loading-title">Analyzing <span id="loading-symbol">stock</span> on NSE…</h2>
+          <p class="loading-sub">Running NSE price data, technical signals, and grounded search in parallel.</p>
+        </div>
+      </div>
+      <ol id="progress-steps" class="progress-steps" aria-label="Live analysis progress">
+        <li class="progress-step step-pending" data-step="fetching_prices">
+          <span class="step-icon" aria-hidden="true">○</span>
+          <span class="step-label">Fetching prices</span>
+        </li>
+        <li class="progress-step step-pending" data-step="computing_signals">
+          <span class="step-icon" aria-hidden="true">○</span>
+          <span class="step-label">Computing signals</span>
+        </li>
+        <li class="progress-step step-pending" data-step="searching_news">
+          <span class="step-icon" aria-hidden="true">○</span>
+          <span class="step-label">Searching news</span>
+        </li>
+        <li class="progress-step step-pending" data-step="writing_analysis">
+          <span class="step-icon" aria-hidden="true">○</span>
+          <span class="step-label">Writing analysis</span>
+        </li>
+      </ol>
+    </section>
+
+    <section id="error-banner" class="error-banner hidden" role="alert">
+      <div class="error-title">Data or Synthesis Issue</div>
+      <p id="error-message" class="error-text"></p>
+    </section>
+
+    <div id="results-wrapper" class="results-stack hidden">
+      <!-- Header & Reliability Verdict Card -->
+      <section class="card verdict-card" aria-labelledby="result-stock-heading">
+        <div class="verdict-top">
+          <div>
+            <div class="ticker-line">
+              <h2 id="result-stock-heading" class="ticker-heading">—</h2>
+              <span id="result-nse-code" class="nse-pill">—</span>
+            </div>
+            <p id="result-company-name" class="company-name"></p>
+          </div>
+
+          <div class="verdict-badge-wrap">
+            <span id="reliability-badge" class="reliability-badge badge-amber">No reliable signal</span>
+            <span id="verdict-confidence" class="confidence-caption"></span>
+          </div>
+        </div>
+
+        <p class="honesty-callout">
+          <strong>Evidence-consistency check, not a price prediction.</strong>
+          Verdicts check whether 1-year NSE technicals and grounded public fundamentals/news align without contradiction.
+        </p>
+
+        <div id="price-summary-strip" class="metrics-strip hidden">
+          <div class="metric-box">
+            <span class="metric-label">Latest Close</span>
+            <span id="metric-close" class="metric-value">—</span>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label">1D Change</span>
+            <span id="metric-day-change" class="metric-value">—</span>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label">1Y Range</span>
+            <span id="metric-range" class="metric-value">—</span>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label">Trading Days</span>
+            <span id="metric-days" class="metric-value">—</span>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label">Signal Agreement</span>
+            <span id="metric-agreement" class="metric-value">—</span>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label">AI Evidence Score</span>
+            <span id="metric-evidence-conf" class="metric-value">—</span>
+          </div>
+        </div>
+
+        <div id="gates-row" class="gates-row" aria-label="Reliability gates"></div>
+
+        <div id="blocking-reasons-box" class="reasons-box reasons-blocking hidden">
+          <h3>Why there is no reliable signal</h3>
+          <ul id="blocking-reasons-list"></ul>
+        </div>
+
+        <div id="supporting-evidence-box" class="reasons-box reasons-supporting hidden">
+          <h3>Supporting &amp; Grounded Evidence Notes</h3>
+          <ul id="supporting-evidence-list"></ul>
+        </div>
+      </section>
+
+      <!-- Four Research Sections Card -->
+      <section id="sections-card" class="card">
+        <div class="section-card-header">
+          <h2>Plain-Language Research</h2>
+          <span id="model-caption" class="muted-meta"></span>
+        </div>
+
+        <div id="search-note-banner" class="info-banner hidden" role="status">
+          <span id="search-note-text"></span>
+        </div>
+
+        <div id="sections-grid" class="sections-grid">
+          <article class="research-block">
+            <h3>Price Action</h3>
+            <p id="sec-price-action">—</p>
+          </article>
+          <article class="research-block">
+            <h3>Fundamentals</h3>
+            <p id="sec-fundamentals">—</p>
+          </article>
+          <article class="research-block">
+            <h3>Risks</h3>
+            <p id="sec-risks">—</p>
+          </article>
+          <article class="research-block">
+            <h3>Outlook</h3>
+            <p id="sec-outlook">—</p>
+          </article>
+        </div>
+
+        <p id="sections-unavailable" class="unavailable-note hidden">
+          Plain-language AI sections are hidden because grounded Gemini synthesis did not complete. NOKE never substitutes synthetic or hardcoded commentary.
+        </p>
+
+        <div id="sources-wrap" class="sources-wrap hidden">
+          <h3>Grounded Web Sources</h3>
+          <ul id="sources-list" class="sources-list"></ul>
+        </div>
+      </section>
+
+      <!-- Technical Signal Table Card -->
+      <section id="signals-card" class="card hidden">
+        <div class="section-card-header">
+          <h2>Technical Signal Breakdown</h2>
+          <span id="signals-summary-meta" class="muted-meta"></span>
+        </div>
+        <div class="table-scroll">
+          <table class="signal-table">
+            <thead>
+              <tr>
+                <th scope="col">Indicator</th>
+                <th scope="col">Reading</th>
+                <th scope="col">Vote</th>
+                <th scope="col">Context</th>
+              </tr>
+            </thead>
+            <tbody id="signal-table-body"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <footer class="app-footer">
+      <p><strong>Research support, not financial advice.</strong></p>
+      <p class="footer-sub">
+        This tool performs an automated evidence-consistency check on public NSE market data and grounded news — not a price prediction or investment recommendation.
+      </p>
+    </footer>
+  </main>
+
+  <script src="/static/app.js?v=2"></script>
+</body>
+</html>
