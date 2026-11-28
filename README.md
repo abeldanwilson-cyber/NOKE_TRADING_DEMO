@@ -1,5 +1,8 @@
 # NOKE Markets
 
+Live demo: https://noke-markets-175171764633.asia-south1.run.app  
+Demo video: (link to be added)
+
 An honest AI research assistant for Indian (**NSE**) retail investors.
 
 > **Research support, not financial advice.**
@@ -15,11 +18,16 @@ An honest AI research assistant for Indian (**NSE**) retail investors.
 
 ---
 
+## Built vs next
+- **Built:** NSE price and signal engine, Gemini grounded synthesis, reliability gate, 10-minute cache, rate limiting, retries, Cloud Run deployment.
+- **Next:** voice input, daily screener with alerts, signal tracking against the NIFTY 50.
+
+---
+
 ## Local Setup
 
-1. Navigate into `noke-markets/` and create `.env` from `.env.example`:
+1. Create `.env` from `.env.example`:
    ```powershell
-   cd noke-markets
    Copy-Item .env.example .env
    # Edit .env and set GEMINI_API_KEY=<your_key>
    ```
@@ -42,7 +50,7 @@ An honest AI research assistant for Indian (**NSE**) retail investors.
 
 ## Deploying to Google Cloud Run (`asia-south1`)
 
-From inside the `noke-markets/` directory (replace `YOUR_GEMINI_API_KEY` or pass from your shell environment variable without hardcoding it):
+Replace `YOUR_GEMINI_API_KEY` or pass from your shell environment variable without hardcoding it:
 
 ```bash
 gcloud run deploy noke-markets \
