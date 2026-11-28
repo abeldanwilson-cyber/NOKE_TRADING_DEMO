@@ -76,6 +76,270 @@ function renderGates(container, gates) {
 }
 
 /**
+ * Resolve the inline SVG line color to match the reliability verdict.
+ * @param {string|undefined} verdict
+ * @returns {string}
+ */
+function resolveChartStrokeColor(verdict) {
+  if (verdict === "Bullish") return "#34d399";
+  if (verdict === "Bearish") return "#f87171";
+  return "#60a5fa";
+}
+
+/**
+ * Create an SVG element in the SVG XML namespace with attributes.
+ * @param {string} tag
+ * @param {Record<string, string|number>} attrs
+ * @returns {SVGElement}
+ */
+function createSvgEl(tag, attrs = {}) {
+  const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    el.setAttribute(k, String(v));
+  }
+  return el;
+}
+
+/**
+ * Format compact INR labels for chart axis ticks.
+ * @param {number} val
+ * @returns {string}
+ */
+function formatAxisInr(val) {
+  const decimals = val >= 1000 ? 0 : 2;
+  return `₹${val.toLocaleString("en-IN", {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  })}`;
+}
+
+/**
+ * Render the responsive zero-dependency inline SVG 1-year NSE price chart.
+ * Hides the chart container when `priceSeries` is empty.
+ * @param {Array<{date: string, close: number}>|null|undefined} priceSeries
+ * @param {string|undefined} verdict
+ */
+function renderPriceChart(priceSeries, verdict) {
+  const box = document.getElementById("price-chart-box");
+  const svg = document.getElementById("price-chart-svg");
+  const tooltip = document.getElementById("price-chart-tooltip");
+  const meta = document.getElementById("price-chart-meta");
+
+  svg.innerHTML = "";
+  setVisible(tooltip, false);
+
+  if (!Array.isArray(priceSeries) || priceSeries.length < 2) {
+    setVisible(box, false);
+    return;
+  }
+
+  const W = 800;
+  const H = 200;
+  const padLeft = 68;
+  const padRight = 14;
+  const padTop = 14;
+  const padBottom = 26;
+  const plotW = W - padLeft - padRight;
+  const plotH = H - padTop - padBottom;
+
+  const closes = priceSeries.map((pt) => Number(pt.close));
+  let minVal = Math.min(...closes);
+  let maxVal = Math.max(...closes);
+  if (maxVal === minVal) {
+    minVal -= 1;
+    maxVal += 1;
+  }
+  const span = maxVal - minVal;
+  const strokeColor = resolveChartStrokeColor(verdict);
+
+  const first = priceSeries[0];
+  const last = priceSeries[priceSeries.length - 1];
+  meta.textContent = `${first.date} to ${last.date} (${priceSeries.length} sessions)`;
+
+  // Subtle vertical fill gradient under the price line
+  const defs = createSvgEl("defs");
+  const grad = createSvgEl("linearGradient", {
+    id: "nokePriceAreaGrad",
+    x1: "0",
+    y1: "0",
+    x2: "0",
+    y2: "1",
+  });
+  grad.appendChild(createSvgEl("stop", { offset: "0%", "stop-color": strokeColor, "stop-opacity": "0.18" }));
+  grad.appendChild(createSvgEl("stop", { offset: "100%", "stop-color": strokeColor, "stop-opacity": "0" }));
+  defs.appendChild(grad);
+  svg.appendChild(defs);
+
+  // Subtle horizontal gridlines with min / mid / max INR labels
+  const gridLevels = [
+    { frac: 0, val: maxVal },
+    { frac: 0.5, val: minVal + span / 2 },
+    { frac: 1, val: minVal },
+  ];
+  for (const level of gridLevels) {
+    const y = padTop + level.frac * plotH;
+    svg.appendChild(
+      createSvgEl("line", {
+        x1: padLeft,
+        y1: y.toFixed(1),
+        x2: padLeft + plotW,
+        y2: y.toFixed(1),
+        stroke: "#233044",
+        "stroke-width": 1,
+        "stroke-dasharray": level.frac === 1 ? "none" : "3 4",
+      })
+    );
+    const label = createSvgEl("text", {
+      x: padLeft - 8,
+      y: (y + 3.5).toFixed(1),
+      "text-anchor": "end",
+      fill: "#8b9bb0",
+      "font-size": 11,
+    });
+    label.textContent = formatAxisInr(level.val);
+    svg.appendChild(label);
+  }
+
+  // Compute screen coordinates for each trading session
+  const n = priceSeries.length;
+  const coords = priceSeries.map((pt, idx) => {
+    const x = padLeft + (idx / (n - 1)) * plotW;
+    const y = padTop + ((maxVal - Number(pt.close)) / span) * plotH;
+    return { x, y, date: pt.date, close: Number(pt.close) };
+  });
+
+  const linePath = coords
+    .map((c, idx) => `${idx === 0 ? "M" : "L"}${c.x.toFixed(2)},${c.y.toFixed(2)}`)
+    .join(" ");
+  const baselineY = (padTop + plotH).toFixed(2);
+  const areaPath = `${linePath} L${coords[n - 1].x.toFixed(2)},${baselineY} L${coords[0].x.toFixed(2)},${baselineY} Z`;
+
+  svg.appendChild(createSvgEl("path", { d: areaPath, fill: "url(#nokePriceAreaGrad)" }));
+  svg.appendChild(
+    createSvgEl("path", {
+      d: linePath,
+      fill: "none",
+      stroke: strokeColor,
+      "stroke-width": 2,
+      "stroke-linejoin": "round",
+      "stroke-linecap": "round",
+    })
+  );
+
+  // Start and end date labels along the bottom axis
+  const startLabel = createSvgEl("text", {
+    x: padLeft,
+    y: H - 6,
+    "text-anchor": "start",
+    fill: "#8b9bb0",
+    "font-size": 11,
+  });
+  startLabel.textContent = first.date;
+  svg.appendChild(startLabel);
+
+  const endLabel = createSvgEl("text", {
+    x: padLeft + plotW,
+    y: H - 6,
+    "text-anchor": "end",
+    fill: "#8b9bb0",
+    "font-size": 11,
+  });
+  endLabel.textContent = last.date;
+  svg.appendChild(endLabel);
+
+  // Hover crosshair and active marker dot
+  const hoverLine = createSvgEl("line", {
+    x1: padLeft,
+    y1: padTop,
+    x2: padLeft,
+    y2: padTop + plotH,
+    stroke: "#8b9bb0",
+    "stroke-width": 1,
+    "stroke-dasharray": "3 3",
+    opacity: 0,
+  });
+  const hoverDot = createSvgEl("circle", {
+    cx: padLeft,
+    cy: padTop,
+    r: 4,
+    fill: strokeColor,
+    stroke: "#0a0e14",
+    "stroke-width": 2,
+    opacity: 0,
+  });
+  svg.appendChild(hoverLine);
+  svg.appendChild(hoverDot);
+
+  // Transparent pointer capture rect over the plot area
+  const hitArea = createSvgEl("rect", {
+    x: padLeft,
+    y: padTop,
+    width: plotW,
+    height: plotH,
+    fill: "transparent",
+    style: "cursor: crosshair;",
+  });
+
+  const updateHover = (clientX) => {
+    const rect = svg.getBoundingClientRect();
+    if (!rect.width) return;
+    const svgX = ((clientX - rect.left) / rect.width) * W;
+    const clampedX = Math.max(padLeft, Math.min(padLeft + plotW, svgX));
+    const idx = Math.round(((clampedX - padLeft) / plotW) * (n - 1));
+    const pt = coords[Math.max(0, Math.min(n - 1, idx))];
+
+    hoverLine.setAttribute("x1", pt.x.toFixed(2));
+    hoverLine.setAttribute("x2", pt.x.toFixed(2));
+    hoverLine.setAttribute("opacity", "0.75");
+    hoverDot.setAttribute("cx", pt.x.toFixed(2));
+    hoverDot.setAttribute("cy", pt.y.toFixed(2));
+    hoverDot.setAttribute("opacity", "1");
+
+    tooltip.textContent = "";
+    const dateSpan = document.createElement("span");
+    dateSpan.className = "price-chart-tooltip-date";
+    dateSpan.textContent = pt.date;
+    const priceSpan = document.createElement("span");
+    priceSpan.className = "price-chart-tooltip-price";
+    priceSpan.textContent = formatInr(pt.close);
+    tooltip.append(dateSpan, priceSpan);
+    setVisible(tooltip, true);
+
+    const relPx = (pt.x / W) * rect.width;
+    const tipW = tooltip.offsetWidth || 150;
+    const leftPx = Math.max(4, Math.min(rect.width - tipW - 4, relPx - tipW / 2));
+    tooltip.style.left = `${leftPx}px`;
+  };
+
+  const clearHover = () => {
+    hoverLine.setAttribute("opacity", "0");
+    hoverDot.setAttribute("opacity", "0");
+    setVisible(tooltip, false);
+  };
+
+  hitArea.addEventListener("mousemove", (ev) => updateHover(ev.clientX));
+  hitArea.addEventListener("mouseleave", clearHover);
+  hitArea.addEventListener(
+    "touchstart",
+    (ev) => {
+      if (ev.touches && ev.touches[0]) updateHover(ev.touches[0].clientX);
+    },
+    { passive: true }
+  );
+  hitArea.addEventListener(
+    "touchmove",
+    (ev) => {
+      if (ev.touches && ev.touches[0]) updateHover(ev.touches[0].clientX);
+    },
+    { passive: true }
+  );
+  hitArea.addEventListener("touchend", clearHover);
+
+  svg.appendChild(hitArea);
+  setVisible(box, true);
+}
+
+/**
  * Render the 6-indicator technical signal table.
  * @param {object|null} signals
  */
@@ -216,9 +480,14 @@ function renderAnalysisPayload(data) {
   badge.textContent = rel.verdict || "No reliable signal";
   badge.className = `reliability-badge ${resolveBadgeClass(rel.badge_color)}`;
 
+  const agreementPct =
+    typeof rel.signal_agreement === "number"
+      ? `${Math.round(rel.signal_agreement * 100)}%`
+      : null;
+
   const confCaption = document.getElementById("verdict-confidence");
-  if (rel.is_reliable && typeof rel.confidence === "number") {
-    confCaption.textContent = `Consistency score: ${Math.round(rel.confidence * 100)}%`;
+  if (agreementPct !== null) {
+    confCaption.textContent = `Signal agreement ${agreementPct}`;
   } else {
     confCaption.textContent = "Evidence gate triggered";
   }
@@ -241,10 +510,7 @@ function renderAnalysisPayload(data) {
       md.high_1y
     )}`;
     document.getElementById("metric-days").textContent = `${md.trading_days} days`;
-    document.getElementById("metric-agreement").textContent =
-      typeof rel.signal_agreement === "number"
-        ? `${Math.round(rel.signal_agreement * 100)}%`
-        : "—";
+    document.getElementById("metric-agreement").textContent = agreementPct ?? "—";
     document.getElementById("metric-evidence-conf").textContent =
       typeof rel.evidence_confidence === "number"
         ? rel.evidence_confidence.toFixed(2)
@@ -254,6 +520,7 @@ function renderAnalysisPayload(data) {
     setVisible(priceStrip, false);
   }
 
+  renderPriceChart(data.price_series, rel.verdict);
   renderGates(document.getElementById("gates-row"), rel.gates);
 
   // Blocking & supporting lists

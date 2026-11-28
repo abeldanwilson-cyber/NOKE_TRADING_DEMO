@@ -56,7 +56,7 @@ noke-markets/
   - Rejects blank strings, non-NSE exchange suffixes (e.g. `.BO`), and malformed inputs with `InvalidSymbolError` (HTTP `400`).
 - `fetch_market_data(raw_symbol)`:
   - Fetches `period="1y", interval="1d", auto_adjust=True` from `yfinance`.
-  - Cleans numeric `Close` rows (`Close > 0`), computes `trading_days`, `latest_close`, `previous_close`, `day_change_pct`, `high_1y`, `low_1y`, `start_date`, and `end_date` in `INR`.
+  - Cleans numeric `Close` rows (`Close > 0`), computes `trading_days`, `latest_close`, `previous_close`, `day_change_pct`, `high_1y`, `low_1y`, `start_date`, and `end_date` in `INR`, and serializes a compact `price_series` (`[{"date": "YYYY-MM-DD", "close": float}, ...]`, `[]` on fetch failure) for the inline 1-year SVG price chart.
   - Raises `MarketDataError` if Yahoo Finance fails or returns empty history.
 
 ### 3.3 Technical Signal Engine (`app/signals.py`)

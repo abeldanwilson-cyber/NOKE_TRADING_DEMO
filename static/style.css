@@ -480,6 +480,64 @@ body {
   letter-spacing: 0.04em;
 }
 
+.metric-label-with-tip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.info-tip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  line-height: 1;
+  cursor: help;
+  text-transform: none;
+}
+
+.info-tip:hover,
+.info-tip:focus-visible {
+  color: var(--accent);
+  outline: none;
+}
+
+.info-tip::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  bottom: calc(100% + 8px);
+  right: 0;
+  width: 230px;
+  padding: 0.5rem 0.65rem;
+  border-radius: 7px;
+  background-color: #0f172a;
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 0.76rem;
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: normal;
+  text-transform: none;
+  text-align: left;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.15s ease, visibility 0.15s ease;
+  z-index: 20;
+}
+
+.info-tip:hover::after,
+.info-tip:focus-visible::after {
+  opacity: 1;
+  visibility: visible;
+}
+
 .metric-value {
   display: block;
   margin-top: 0.2rem;
@@ -493,6 +551,65 @@ body {
 
 .text-neg {
   color: var(--red-text);
+}
+
+.price-chart-box {
+  background-color: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.75rem 0.85rem 0.6rem;
+  margin-bottom: 1rem;
+}
+
+.price-chart-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin-bottom: 0.45rem;
+}
+
+.price-chart-meta {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.price-chart-stage {
+  position: relative;
+  width: 100%;
+}
+
+.price-chart-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.price-chart-tooltip {
+  position: absolute;
+  top: 6px;
+  left: 0;
+  padding: 0.32rem 0.55rem;
+  border-radius: 6px;
+  background-color: var(--surface-alt);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 0.76rem;
+  line-height: 1.35;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+  z-index: 10;
+}
+
+.price-chart-tooltip-date {
+  color: var(--text-muted);
+  margin-right: 0.45rem;
+}
+
+.price-chart-tooltip-price {
+  font-weight: 600;
 }
 
 .gates-row {

@@ -63,6 +63,20 @@ class MarketDataResult:
             "currency": self.currency,
         }
 
+    def to_price_series(self) -> list[dict[str, object]]:
+        """Serialize the 1-year daily closing history into compact `{date, close}` points."""
+        if self.history is None or self.history.empty or "Close" not in self.history.columns:
+            return []
+        series: list[dict[str, object]] = []
+        for idx, close_val in self.history["Close"].items():
+            series.append(
+                {
+                    "date": pd.Timestamp(idx).strftime("%Y-%m-%d"),
+                    "close": round(float(close_val), 2),
+                }
+            )
+        return series
+
 
 def normalize_nse_symbol(raw_symbol: str, nse_suffix: str = ".NS") -> tuple[str, str]:
     """Validate and normalise a raw ticker string into `(base_symbol, nse_symbol)`.
