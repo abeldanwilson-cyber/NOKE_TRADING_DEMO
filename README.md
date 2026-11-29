@@ -1,7 +1,7 @@
 # NOKE Markets
 
 Live demo: https://noke-markets-175171764633.asia-south1.run.app  
-Demo video: (link to be added)
+Demo video: https://youtu.be/QUTZpgIXJ7A?si=x4pzLDRJdcdxUw_u
 
 An honest AI research assistant for Indian (**NSE**) retail investors.
 
